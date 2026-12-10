@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kerimtype — typing speed test & trainer</title>
+<meta name="claude:search" content="kerimtype is a typing site with two modes. The speed test, in the style of Monkeytype, streams Turkish or English words against a timer or word count and reports words per minute, accuracy, consistency and a per-second chart. The learn mode, in the style of keybr, is an adaptive English touch typing trainer that starts with six letters, tracks every key and unlocks new letters as you reach a target speed, with an on-screen keyboard and progress chart. The interface follows the browser language in thirteen languages, with word lists for each. Graphite and mustard look.">
+<meta name="description" content="kerimtype: free typing speed test and adaptive touch typing trainer. Test your WPM in 12 languages or learn to type letter by letter. Ücretsiz klavye hız testi ve on parmak eğitimi.">
+<meta name="keywords" content="typing test, wpm, typing speed, touch typing, keyboard trainer, klavye hız testi, on parmak, yazma hızı">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="kerimtype — typing speed test & trainer">
+<meta property="og:description" content="Free typing speed test and adaptive touch typing trainer in 12 languages.">
+<meta name="theme-color" content="#2c2e31">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c2e31'/%3E%3Crect x='5' y='9' width='22' height='14' rx='3' fill='none' stroke='%23e2b714' stroke-width='2'/%3E%3Cpath d='M9 13h2M15 13h2M21 13h2M10 18h12' stroke='%23e2b714' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, focused, a tool that gets out of the way
+   IDEA: a typewriter's paper line — only the words, the caret, the clock; the trainer adds gauges per key
+   PICTURE: the word stream itself, large and centred; in learn mode the keyboard lights the next key
+   COLOUR and TYPE: graphite ground, bone text, mustard caret, brick errors; Lexend Deca + Roboto Mono
+   LAYOUT: slim header with two tabs, then the active mode fills the page */
+:root{color-scheme:light dark;--bg:light-dark(#ece9e1,#2c2e31);--alt:light-dark(#dedace,#232427);--sub:light-dark(#8f8a77,#646669);--ink:light-dark(#2c2e31,#d1d0c5);--main:light-dark(#a87c00,#e2b714);--err:light-dark(#c0344a,#ca4754);--errx:light-dark(#8a2234,#7e2a33);--line:light-dark(#d2cdbf,#3a3c40);--good:light-dark(#1f7a4f,#6cc48f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Lexend Deca",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--main);outline-offset:2px;border-radius:6px}
+.page{width:min(1100px,100%);margin:0 auto;padding:clamp(18px,3vw,34px) max(4vw,16px);flex:1;display:flex;flex-direction:column}
+body[data-mode=test] #learn,body[data-mode=ogren] #testmode,body[data-mode=ogren] #best{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="test">
+<div class="page">
+
+<style>
+header{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1;color:var(--ink);text-decoration:none}
+.logo svg{width:38px;height:28px;color:var(--main)}
+.logo small{display:block;font-size:11px;font-weight:400;color:var(--sub);letter-spacing:0;margin-bottom:3px}
+.tabs{display:flex;gap:4px;background:var(--alt);border-radius:10px;padding:4px}
+.tabs a{min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:7px;color:var(--sub);text-decoration:none;font-size:15px}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{background:var(--main);color:var(--bg)}
+.best{margin-left:auto;color:var(--sub);font-size:14px;font-family:"Roboto Mono",monospace}
+.best span{color:var(--main)}
+.lsel{display:flex;align-items:center;gap:6px;background:var(--alt);border-radius:10px;padding:0 6px 0 10px;color:var(--sub)}
+.lsel svg{width:18px;height:18px;flex:none}
+.lsel select,.cfg select{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;min-height:40px;padding:0 4px;cursor:pointer}
+.lsel select option,.cfg select option{background:var(--alt);color:var(--ink)}
+body[data-mode=ogren] .lsel{margin-left:auto}
+</style>
+<header>
+  <a class="logo" href="#test">
+    <svg viewBox="0 0 38 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="2" y="3" width="34" height="22" rx="4"/><path d="M8 10h2M14 10h2M20 10h2M26 10h4M8 15h2M14 15h2M20 15h2M26 15h4M11 20h16"/></svg>
+    <div><small data-i="sub"></small>kerimtype</div>
+  </a>
+  <nav class="tabs" aria-label="Mode"><a href="#test" data-m="test" data-i="tTest"></a><a href="#ogren" data-m="ogren" data-i="tLearn"></a></nav>
+  <div class="best" id="best"></div>
+  <label class="lsel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><select id="ulang"></select></label>
+</header>
+
+<!-- ================= HIZ TESTİ ================= -->
+<div id="testmode">
+<style>
+#testmode{display:flex;flex-direction:column;flex:1}
+.cfg{margin:clamp(22px,4vw,40px) auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;background:var(--alt);border-radius:10px;padding:6px 12px;font-size:13px}
+.cfg .g{display:flex;flex-wrap:wrap;align-items:center}
+.cfg .sep{width:4px;height:20px;border-radius:2px;background:var(--bg);margin:auto 8px}
+.cfg button{color:var(--sub);padding:9px 8px;min-height:40px;transition:color .15s}
+.cfg button:hover{color:var(--ink)}
+.cfg button.on{color:var(--main)}
+@media(max-width:600px){.cfg .sep{display:none}.cfg{padding:6px}}
+</style>
+<nav class="cfg" id="cfg" aria-label="Test">
+  <div class="g"><button data-k="punct">@ <span data-i="punct"></span></button><button data-k="num"># <span data-i="nums"></span></button></div>
+  <i class="sep"></i>
+  <div class="g"><button data-k="mode" data-v="time">⏱ <span data-i="time"></span></button><button data-k="mode" data-v="words">A <span data-i="words"></span></button></div>
+  <i class="sep"></i>
+  <div class="g" id="amounts"></div>
+  <i class="sep"></i>
+  <div class="g"><select id="wlang"></select></div>
+</nav>
+
+<style>
+.test{margin:auto 0;padding:40px 0 30px}
+.live{display:flex;gap:22px;align-items:baseline;height:40px;font-family:"Roboto Mono",monospace;font-size:26px;color:var(--main);padding-left:.3em;opacity:0;transition:opacity .2s}
+.live.show{opacity:1}
+.live small{font-size:16px;color:var(--sub)}
+.wrap{position:relative;font-family:"Roboto Mono",monospace;font-size:clamp(20px,2.6vw,27px);cursor:text}
+.words{display:flex;flex-wrap:wrap;height:6.3em;overflow:hidden;user-select:none;transition:filter .25s,opacity .25s}
+.w{height:1.6em;margin:.25em .32em;display:flex;align-items:center;border-bottom:2px solid transparent;color:var(--sub)}
+.w i{font-style:normal;line-height:1}
+.w i.ok{color:var(--ink)}
+.w i.bad{color:var(--err)}
+.w i.x{color:var(--errx)}
+.w.err{border-bottom-color:var(--err)}
+.car{position:absolute;left:0;top:0;width:2.5px;border-radius:2px;background:var(--main);transition:transform .09s linear;pointer-events:none}
+.car.idle{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.wrap.blur .words{filter:blur(5px);opacity:.55}
+.wrap.blur .car{opacity:0}
+.focus{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-family:"Lexend Deca",sans-serif;font-size:16px;color:var(--ink);padding:0 16px}
+.wrap.blur .focus{display:flex}
+.hid{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none}
+.again{display:flex;justify-content:center;margin-top:26px}
+.again button,.acts button{color:var(--sub);width:48px;height:48px;border-radius:10px;display:grid;place-items:center;transition:color .15s,background .15s}
+.again button:hover,.acts button:hover{color:var(--ink);background:var(--alt)}
+.again svg,.acts svg{width:20px;height:20px}
+</style>
+<section class="test" id="test">
+  <div class="live" id="live"><span id="count">30</span><small id="lwpm"></small></div>
+  <div class="wrap" id="wrap">
+    <div class="words" id="words" aria-live="off"></div>
+    <div class="car idle" id="car"></div>
+    <div class="focus" data-i="focus"></div>
+    <input id="inp" class="hid" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="input">
+  </div>
+  <div class="again"><button id="restart" data-it="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
+</section>
+
+<style>
+.res{display:none;margin:auto 0;padding:36px 0 20px}
+.res.show{display:block}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:stretch}
+.big .lab{font-size:clamp(22px,2.6vw,30px);color:var(--sub);line-height:1}
+.big .val{font-size:clamp(56px,7vw,82px);color:var(--main);line-height:1;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.big .rec{font-size:13px;color:var(--main);background:var(--alt);border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:12px}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Roboto Mono",monospace;fill:var(--sub)}
+.stats{display:flex;flex-wrap:wrap;gap:16px clamp(22px,4vw,54px);margin-top:26px}
+.stats .lab{font-size:15px;color:var(--sub)}
+.stats .val{font-size:clamp(22px,2.6vw,30px);color:var(--main);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats .sm{font-size:16px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--sub);margin-top:6px;justify-content:flex-end;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.acts{display:flex;justify-content:center;gap:10px;margin-top:28px}
+@media(max-width:600px){.top{grid-template-columns:1fr}.big{display:flex;gap:28px;flex-wrap:wrap}.big .val{margin-bottom:4px}}
+</style>
+<section class="res" id="res" aria-live="polite">
+  <div class="top">
+    <div class="big" id="bigs"></div>
+    <div>
+      <div class="fig" id="fig"><svg id="chart"></svg></div>
+      <div class="legend"><span><i style="background:var(--main)"></i>wpm</span><span><i style="background:var(--sub)"></i><span data-i="raw"></span></span><span><i style="background:var(--err);height:7px;width:7px;border-radius:50%"></i><span data-i="errs"></span></span></div>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="acts">
+    <button id="next" data-it="nextT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="repeat" data-it="repeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+  </div>
+</section>
+
+<style>
+footer{display:flex;justify-content:center;gap:8px 22px;flex-wrap:wrap;color:var(--sub);font-size:13px;padding-top:10px}
+kbd{font:12px "Roboto Mono",monospace;background:var(--alt);color:var(--ink);border-radius:4px;padding:2px 6px}
+</style>
+<footer>
+  <span><kbd>tab</kbd> / <kbd>esc</kbd> — <span data-i="fRestart"></span></span>
+  <span><kbd>ctrl</kbd> + <kbd>backspace</kbd> — <span data-i="fDel"></span></span>
+</footer>
+</div>
+
+<!-- ================= ÖĞREN ================= -->
+<div id="learn">
+<style>
+#learn{margin-top:clamp(20px,3vw,32px)}
+.card{background:var(--alt);border-radius:14px;padding:clamp(16px,2.4vw,26px);margin-top:14px}
+.lhead{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.lhead p{margin:0;color:var(--sub);font-size:14px;flex:1 1 300px}
+.lhead p b{color:var(--ink);font-weight:400}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl .ll{font-size:13px;color:var(--sub)}
+.seg{display:flex;background:var(--alt);border-radius:10px;padding:3px}
+.seg button{min-height:38px;padding:0 11px;border-radius:7px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.seg button.on{background:var(--main);color:var(--bg)}
+.ghost{min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--sub);border:1px solid var(--line)}
+.ghost:hover{color:var(--ink)}
+.ghost.warn{color:var(--err);border-color:var(--err)}
+</style>
+<div class="lhead">
+  <p data-i="intro"></p>
+  <div class="ctl">
+    <span class="ll" data-i="tgt"></span>
+    <div class="seg" id="Ltgt"></div>
+    <span id="Lrst"><button class="ghost" id="LrstBtn" data-i="reset"></button></span>
+  </div>
+</div>
+
+<style>
+.keysrow{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}
+.tile{aspect-ratio:1/1.08;border-radius:8px;display:grid;place-items:center;font:500 clamp(14px,1.8vw,19px) "Roboto Mono",monospace;background:var(--bg);color:var(--sub);position:relative;border:1px solid transparent;opacity:.55;min-height:36px}
+.tile.open{color:#fff;opacity:1}
+.tile.focus{box-shadow:0 0 0 2px var(--alt),0 0 0 4px var(--main)}
+.tile.sel{border-color:var(--ink)}
+.tile .bar{position:absolute;left:5px;right:5px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.tile .bar i{display:block;height:100%;background:#fff}
+.detail{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:14px;color:var(--sub);align-items:baseline}
+.detail b{color:var(--ink);font-weight:400;font-variant-numeric:tabular-nums}
+.detail .k{font:500 20px "Roboto Mono",monospace;color:var(--main)}
+.detail .r{margin-left:auto}
+@media(max-width:600px){.keysrow{grid-template-columns:repeat(9,minmax(0,1fr))}.detail .r{margin-left:0}}
+</style>
+<section class="card" aria-label="letters">
+  <div class="keysrow" id="Ltiles"></div>
+  <div class="detail" id="Ldetail"></div>
+</section>
+
+<style>
+.practice{padding-block:clamp(26px,4vw,44px)}
+.lst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:clamp(22px,3vw,34px)}
+.lst .ll{font-size:13px;color:var(--sub)}
+.lst .lv{font-size:clamp(22px,3vw,30px);color:var(--main);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lst .lv small{font-size:13px;color:var(--sub);margin-left:4px}
+.lst .lv small.up{color:var(--good)}.lst .lv small.dn{color:var(--err)}
+.tw{position:relative;cursor:text}
+.pline{font:400 clamp(20px,2.8vw,30px)/1.5 "Roboto Mono",monospace;white-space:pre-wrap;word-break:break-word;color:var(--sub);text-align:center;min-height:3em}
+.pline span{border-radius:3px}
+.pline .d{color:var(--ink)}
+.pline .e{color:var(--err)}
+.pline .sp{opacity:.35}
+.pline .d.sp{opacity:.2}
+.pline .cur{background:color-mix(in srgb,var(--main) 20%,transparent);color:var(--ink);box-shadow:inset 0 -3px 0 var(--main)}
+.pline .cur.sp{opacity:1;color:var(--sub)}
+.pline .cur.bad{background:color-mix(in srgb,var(--err) 25%,transparent);box-shadow:inset 0 -3px 0 var(--err)}
+.nextl{font:400 clamp(15px,1.8vw,18px) "Roboto Mono",monospace;color:var(--sub);opacity:.6;text-align:center;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw.blur .pline,.tw.blur .nextl{filter:blur(4px);opacity:.5}
+.ov{position:absolute;inset:0;display:none;place-items:center;font-size:16px;text-align:center}
+.tw.blur .ov{display:grid}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-160%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;transition:transform .35s;z-index:5}
+.toast.show{transform:translate(-50%,0)}
+.toast b{color:var(--main);font-family:"Roboto Mono",monospace}
+@media(max-width:600px){.lst{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="card practice" aria-label="practice">
+  <div class="lst" id="Lstats"></div>
+  <div class="tw" id="Ltw">
+    <div class="pline" id="Lline"></div>
+    <div class="nextl" id="Lnext"></div>
+    <div class="ov" data-i="focus"></div>
+    <input id="Linp" class="hid" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="input">
+  </div>
+</section>
+<div class="toast" id="Ltoast"></div>
+
+<style>
+.kb{display:flex;flex-direction:column;gap:6px;align-items:center}
+.kr{display:flex;gap:6px;width:100%;justify-content:center}
+.kk{flex:0 1 54px;height:clamp(34px,5vw,50px);border-radius:8px;background:var(--bg);display:grid;place-items:center;font:500 clamp(12px,1.6vw,16px) "Roboto Mono",monospace;color:var(--sub);opacity:.4;position:relative;transition:background .1s,color .1s}
+.kk.open{opacity:1;color:var(--ink)}
+.kk.foc{box-shadow:inset 0 0 0 2px var(--main)}
+.kk.nx{background:var(--main);color:var(--bg);opacity:1}
+.kk.bump::after{content:"";position:absolute;bottom:6px;width:10px;height:2px;border-radius:1px;background:currentColor;opacity:.6}
+.kk.space{flex:0 1 330px}
+.r2{padding-left:2%}.r3{padding-left:6%}
+.kleg{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--sub);margin-top:12px}
+.kleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+</style>
+<section class="card" aria-label="keyboard">
+  <div class="kb" id="Lkb"></div>
+  <div class="kleg"><span><i style="background:var(--main)"></i><span data-i="kNext"></span></span><span><i style="box-shadow:inset 0 0 0 2px var(--main)"></i><span data-i="focusKey"></span></span><span><i style="background:var(--bg)"></i><span data-i="kOpen"></span></span><span><i style="background:var(--bg);opacity:.4"></i><span data-i="locked"></span></span></div>
+</section>
+
+<style>
+.prog h2{font-size:18px;font-weight:600;margin:0 0 2px}
+.prog p{margin:0 0 12px;color:var(--sub);font-size:14px}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:14px}
+</style>
+<section class="card prog">
+  <h2 data-i="prog"></h2>
+  <p id="Lpsum"></p>
+  <div class="fig" id="Lfig" style="min-height:240px"><svg id="Lchart"></svg><div class="empty" id="Lempty" data-i="empty"></div></div>
+</section>
+<footer style="padding-top:18px"><span><kbd>esc</kbd> — <span data-i="fNew"></span></span><span data-i="fWrong"></span></footer>
+</div>
+</div>
+
+<script>
+/* ============ DİL / LANGUAGE ============ */
+{
+const NAMES={tr:'Türkçe',en:'English',es:'Español',de:'Deutsch',fr:'Français',pt:'Português',it:'Italiano',ru:'Русский',uz:"Oʻzbekcha",az:'Azərbaycanca',tk:'Türkmençe',pl:'Polski',nl:'Nederlands'};
+const L={
+tr:{sub:"klavye hızı ve eğitim",tTest:"hız testi",tLearn:"öğren",punct:"noktalama",nums:"sayılar",time:"zaman",words:"kelime",focus:"Odaklanmak için buraya tıkla ve yazmaya başla",restart:"Yeniden başla",nextT:"Sonraki test",repeat:"Aynı kelimelerle tekrar",raw:"ham hız",errs:"hata",acc:"doğruluk",rec:"yeni rekor!",ttype:"test türü",chars:"karakterler",charsTip:"doğru / yanlış / fazla / eksik",cons:"tutarlılık",dur:"süre",prevBest:"önceki en iyi",sec:"sn",min:"dk",errAt:"{s}. sn: {n} hata",fRestart:"yeniden başla",fDel:"kelimeyi sil",best:"bu ayarda en iyi:",intro:"İngilizce on parmak yazma eğitimi. Altı harfle başlarsın; açık her harf hedef hıza ulaşınca yeni harf açılır.",tgt:"Hedef hız",reset:"İlerlemeyi sıfırla",yes:"Evet, sıfırla",cancel:"Vazgeç",locked:"kilitli",speed:"hız",samples:"örnek",conf:"güven",unlockAfter:"kilitli — önce {k} açılmalı",focusKey:"odak tuşu",nextKey:"sıradaki harf {k}: açık her tuş {n} wpm'e ulaşınca",allOpen:"tüm harfler açık",last:"Son ders",keysOpen:"Açık harf",lessons:"Ders",newKey:"Yeni harf açıldı:",kNext:"sıradaki tuş",kOpen:"açık",space:"boşluk",prog:"İlerlemen",progD:"Her dersin hızı ve hedefin.",empty:"Bir ders bitir, grafik burada başlasın.",sum:"Son {n} ders · en iyi {b} wpm · hedef {t} wpm",target:"hedef",lessonTip:"Ders {i}: {w} wpm, {a}%",fNew:"yeni ders",fWrong:"yanlış tuşta imleç bekler, doğru tuşa bas",wlang:"kelime dili",ulang:"arayüz dili"},
+en:{sub:"typing speed & training",tTest:"speed test",tLearn:"learn",punct:"punctuation",nums:"numbers",time:"time",words:"words",focus:"Click here or press any key to focus",restart:"Restart",nextT:"Next test",repeat:"Repeat with the same words",raw:"raw",errs:"errors",acc:"accuracy",rec:"new record!",ttype:"test type",chars:"characters",charsTip:"correct / incorrect / extra / missed",cons:"consistency",dur:"time",prevBest:"previous best",sec:"s",min:"min",errAt:"second {s}: {n} errors",fRestart:"restart",fDel:"delete word",best:"best at this setting:",intro:"English touch typing trainer. You start with six letters; a new letter unlocks when every open key reaches the target speed.",tgt:"Target speed",reset:"Reset progress",yes:"Yes, reset",cancel:"Cancel",locked:"locked",speed:"speed",samples:"samples",conf:"confidence",unlockAfter:"locked — {k} must open first",focusKey:"focus key",nextKey:"next letter {k}: when every open key reaches {n} wpm",allOpen:"all letters open",last:"Last lesson",keysOpen:"Letters open",lessons:"Lessons",newKey:"New letter unlocked:",kNext:"next key",kOpen:"open",space:"space",prog:"Your progress",progD:"Speed of each lesson against your target.",empty:"Finish a lesson to start your chart.",sum:"Last {n} lessons · best {b} wpm · target {t} wpm",target:"target",lessonTip:"Lesson {i}: {w} wpm, {a}%",fNew:"new lesson",fWrong:"on a wrong key the cursor waits for the right one",wlang:"word language",ulang:"interface language"},
+es:{sub:"velocidad de escritura y práctica",tTest:"test de velocidad",tLearn:"aprender",punct:"puntuación",nums:"números",time:"tiempo",words:"palabras",focus:"Haz clic aquí o pulsa una tecla para empezar",restart:"Reiniciar",nextT:"Siguiente test",repeat:"Repetir con las mismas palabras",raw:"bruto",errs:"errores",acc:"precisión",rec:"¡nuevo récord!",ttype:"tipo de test",chars:"caracteres",charsTip:"correctos / incorrectos / extra / omitidos",cons:"constancia",dur:"tiempo",prevBest:"mejor anterior",sec:"s",min:"min",errAt:"segundo {s}: {n} errores",fRestart:"reiniciar",fDel:"borrar palabra",best:"mejor con este ajuste:",intro:"Entrenador de mecanografía en inglés. Empiezas con seis letras; se desbloquea una nueva cuando todas las teclas abiertas alcanzan la velocidad objetivo.",tgt:"Velocidad objetivo",reset:"Reiniciar progreso",yes:"Sí, reiniciar",cancel:"Cancelar",locked:"bloqueada",speed:"velocidad",samples:"muestras",conf:"confianza",unlockAfter:"bloqueada — antes debe abrirse {k}",focusKey:"tecla foco",nextKey:"siguiente letra {k}: cuando todas las teclas abiertas lleguen a {n} wpm",allOpen:"todas las letras abiertas",last:"Última lección",keysOpen:"Letras abiertas",lessons:"Lecciones",newKey:"Nueva letra desbloqueada:",kNext:"tecla siguiente",kOpen:"abierta",space:"espacio",prog:"Tu progreso",progD:"Velocidad de cada lección frente a tu objetivo.",empty:"Termina una lección para empezar el gráfico.",sum:"Últimas {n} lecciones · mejor {b} wpm · objetivo {t} wpm",target:"objetivo",lessonTip:"Lección {i}: {w} wpm, {a}%",fNew:"nueva lección",fWrong:"si fallas, el cursor espera la tecla correcta",wlang:"idioma de las palabras",ulang:"idioma de la interfaz"},
+de:{sub:"Tippgeschwindigkeit & Training",tTest:"Tempotest",tLearn:"lernen",punct:"Satzzeichen",nums:"Zahlen",time:"Zeit",words:"Wörter",focus:"Hier klicken oder eine Taste drücken",restart:"Neu starten",nextT:"Nächster Test",repeat:"Mit denselben Wörtern wiederholen",raw:"roh",errs:"Fehler",acc:"Genauigkeit",rec:"neuer Rekord!",ttype:"Testart",chars:"Zeichen",charsTip:"richtig / falsch / zusätzlich / fehlend",cons:"Konstanz",dur:"Zeit",prevBest:"bisher bester Wert",sec:"s",min:"Min",errAt:"Sekunde {s}: {n} Fehler",fRestart:"neu starten",fDel:"Wort löschen",best:"Bestwert bei dieser Einstellung:",intro:"Zehnfingertraining auf Englisch. Du startest mit sechs Buchstaben; ein neuer wird frei, wenn jede offene Taste das Zieltempo erreicht.",tgt:"Zieltempo",reset:"Fortschritt zurücksetzen",yes:"Ja, zurücksetzen",cancel:"Abbrechen",locked:"gesperrt",speed:"Tempo",samples:"Anschläge",conf:"Sicherheit",unlockAfter:"gesperrt — zuerst muss {k} frei werden",focusKey:"Fokustaste",nextKey:"nächster Buchstabe {k}: wenn jede offene Taste {n} wpm erreicht",allOpen:"alle Buchstaben frei",last:"Letzte Lektion",keysOpen:"Freie Buchstaben",lessons:"Lektionen",newKey:"Neuer Buchstabe frei:",kNext:"nächste Taste",kOpen:"frei",space:"Leertaste",prog:"Dein Fortschritt",progD:"Tempo jeder Lektion im Vergleich zum Ziel.",empty:"Beende eine Lektion, um das Diagramm zu starten.",sum:"Letzte {n} Lektionen · bestes {b} wpm · Ziel {t} wpm",target:"Ziel",lessonTip:"Lektion {i}: {w} wpm, {a}%",fNew:"neue Lektion",fWrong:"bei falscher Taste wartet der Cursor auf die richtige",wlang:"Wortsprache",ulang:"Sprache der Oberfläche"},
+fr:{sub:"vitesse de frappe et entraînement",tTest:"test de vitesse",tLearn:"apprendre",punct:"ponctuation",nums:"chiffres",time:"temps",words:"mots",focus:"Clique ici ou appuie sur une touche",restart:"Recommencer",nextT:"Test suivant",repeat:"Refaire avec les mêmes mots",raw:"brut",errs:"erreurs",acc:"précision",rec:"nouveau record !",ttype:"type de test",chars:"caractères",charsTip:"justes / faux / en trop / manquants",cons:"régularité",dur:"durée",prevBest:"meilleur précédent",sec:"s",min:"min",errAt:"seconde {s} : {n} erreurs",fRestart:"recommencer",fDel:"effacer le mot",best:"meilleur avec ce réglage :",intro:"Entraînement à la frappe en anglais. Tu commences avec six lettres ; une nouvelle s'ouvre quand chaque touche ouverte atteint la vitesse cible.",tgt:"Vitesse cible",reset:"Réinitialiser",yes:"Oui, réinitialiser",cancel:"Annuler",locked:"verrouillée",speed:"vitesse",samples:"frappes",conf:"confiance",unlockAfter:"verrouillée — {k} doit s'ouvrir avant",focusKey:"touche ciblée",nextKey:"lettre suivante {k} : quand chaque touche ouverte atteint {n} wpm",allOpen:"toutes les lettres ouvertes",last:"Dernière leçon",keysOpen:"Lettres ouvertes",lessons:"Leçons",newKey:"Nouvelle lettre débloquée :",kNext:"touche suivante",kOpen:"ouverte",space:"espace",prog:"Ta progression",progD:"Vitesse de chaque leçon face à ta cible.",empty:"Termine une leçon pour lancer le graphique.",sum:"{n} dernières leçons · meilleur {b} wpm · cible {t} wpm",target:"cible",lessonTip:"Leçon {i} : {w} wpm, {a} %",fNew:"nouvelle leçon",fWrong:"sur une mauvaise touche, le curseur attend la bonne",wlang:"langue des mots",ulang:"langue de l'interface"},
+pt:{sub:"velocidade de digitação e treino",tTest:"teste de velocidade",tLearn:"aprender",punct:"pontuação",nums:"números",time:"tempo",words:"palavras",focus:"Clique aqui ou aperte uma tecla para começar",restart:"Reiniciar",nextT:"Próximo teste",repeat:"Repetir com as mesmas palavras",raw:"bruto",errs:"erros",acc:"precisão",rec:"novo recorde!",ttype:"tipo de teste",chars:"caracteres",charsTip:"certos / errados / extras / faltando",cons:"consistência",dur:"tempo",prevBest:"melhor anterior",sec:"s",min:"min",errAt:"segundo {s}: {n} erros",fRestart:"reiniciar",fDel:"apagar palavra",best:"melhor nesta configuração:",intro:"Treino de digitação em inglês. Você começa com seis letras; uma nova é liberada quando todas as teclas abertas atingem a velocidade alvo.",tgt:"Velocidade alvo",reset:"Zerar progresso",yes:"Sim, zerar",cancel:"Cancelar",locked:"bloqueada",speed:"velocidade",samples:"amostras",conf:"confiança",unlockAfter:"bloqueada — antes precisa abrir {k}",focusKey:"tecla foco",nextKey:"próxima letra {k}: quando todas as teclas abertas chegarem a {n} wpm",allOpen:"todas as letras abertas",last:"Última lição",keysOpen:"Letras abertas",lessons:"Lições",newKey:"Nova letra liberada:",kNext:"próxima tecla",kOpen:"aberta",space:"espaço",prog:"Seu progresso",progD:"Velocidade de cada lição em relação ao alvo.",empty:"Termine uma lição para começar o gráfico.",sum:"Últimas {n} lições · melhor {b} wpm · alvo {t} wpm",target:"alvo",lessonTip:"Lição {i}: {w} wpm, {a}%",fNew:"nova lição",fWrong:"numa tecla errada o cursor espera a certa",wlang:"idioma das palavras",ulang:"idioma da interface"},
+it:{sub:"velocità di battitura e allenamento",tTest:"test di velocità",tLearn:"impara",punct:"punteggiatura",nums:"numeri",time:"tempo",words:"parole",focus:"Clicca qui o premi un tasto per iniziare",restart:"Ricomincia",nextT:"Test successivo",repeat:"Ripeti con le stesse parole",raw:"grezza",errs:"errori",acc:"precisione",rec:"nuovo record!",ttype:"tipo di test",chars:"caratteri",charsTip:"giusti / sbagliati / in più / mancanti",cons:"costanza",dur:"tempo",prevBest:"miglior precedente",sec:"s",min:"min",errAt:"secondo {s}: {n} errori",fRestart:"ricomincia",fDel:"cancella parola",best:"migliore con questa impostazione:",intro:"Allenamento alla dattilografia in inglese. Inizi con sei lettere; se ne sblocca una nuova quando ogni tasto aperto raggiunge la velocità obiettivo.",tgt:"Velocità obiettivo",reset:"Azzera progressi",yes:"Sì, azzera",cancel:"Annulla",locked:"bloccata",speed:"velocità",samples:"campioni",conf:"sicurezza",unlockAfter:"bloccata — prima deve aprirsi {k}",focusKey:"tasto focus",nextKey:"prossima lettera {k}: quando ogni tasto aperto arriva a {n} wpm",allOpen:"tutte le lettere aperte",last:"Ultima lezione",keysOpen:"Lettere aperte",lessons:"Lezioni",newKey:"Nuova lettera sbloccata:",kNext:"tasto successivo",kOpen:"aperta",space:"spazio",prog:"I tuoi progressi",progD:"Velocità di ogni lezione rispetto all'obiettivo.",empty:"Finisci una lezione per avviare il grafico.",sum:"Ultime {n} lezioni · migliore {b} wpm · obiettivo {t} wpm",target:"obiettivo",lessonTip:"Lezione {i}: {w} wpm, {a}%",fNew:"nuova lezione",fWrong:"su un tasto sbagliato il cursore aspetta quello giusto",wlang:"lingua delle parole",ulang:"lingua dell'interfaccia"},
+ru:{sub:"скорость печати и тренировка",tTest:"тест скорости",tLearn:"обучение",punct:"пунктуация",nums:"цифры",time:"время",words:"слова",focus:"Нажмите сюда или любую клавишу, чтобы начать",restart:"Заново",nextT:"Следующий тест",repeat:"Повторить с теми же словами",raw:"без учёта ошибок",errs:"ошибки",acc:"точность",rec:"новый рекорд!",ttype:"тип теста",chars:"символы",charsTip:"верно / неверно / лишние / пропущено",cons:"стабильность",dur:"время",prevBest:"прошлый рекорд",sec:"с",min:"мин",errAt:"секунда {s}: ошибок {n}",fRestart:"заново",fDel:"удалить слово",best:"рекорд с этими настройками:",intro:"Тренажёр слепой печати на английском. Вы начинаете с шести букв; новая открывается, когда каждая открытая клавиша достигает целевой скорости.",tgt:"Целевая скорость",reset:"Сбросить прогресс",yes:"Да, сбросить",cancel:"Отмена",locked:"закрыта",speed:"скорость",samples:"нажатий",conf:"уверенность",unlockAfter:"закрыта — сначала откроется {k}",focusKey:"клавиша в фокусе",nextKey:"следующая буква {k}: когда все открытые клавиши достигнут {n} wpm",allOpen:"все буквы открыты",last:"Последний урок",keysOpen:"Открыто букв",lessons:"Уроков",newKey:"Открыта новая буква:",kNext:"следующая клавиша",kOpen:"открыта",space:"пробел",prog:"Ваш прогресс",progD:"Скорость каждого урока и ваша цель.",empty:"Пройдите урок, и здесь появится график.",sum:"Уроков: {n} · лучший {b} wpm · цель {t} wpm",target:"цель",lessonTip:"Урок {i}: {w} wpm, {a}%",fNew:"новый урок",fWrong:"при ошибке курсор ждёт верную клавишу",wlang:"язык слов",ulang:"язык интерфейса"},
+uz:{sub:"yozish tezligi va mashq",tTest:"tezlik testi",tLearn:"o'rganish",punct:"tinish belgilari",nums:"raqamlar",time:"vaqt",words:"so'zlar",focus:"Boshlash uchun shu yerni yoki istalgan tugmani bosing",restart:"Qaytadan boshlash",nextT:"Keyingi test",repeat:"Shu so'zlar bilan qaytarish",raw:"xom tezlik",errs:"xatolar",acc:"aniqlik",rec:"yangi rekord!",ttype:"test turi",chars:"belgilar",charsTip:"to'g'ri / noto'g'ri / ortiqcha / tushib qolgan",cons:"barqarorlik",dur:"vaqt",prevBest:"oldingi rekord",sec:"s",min:"daq",errAt:"{s}-soniya: {n} ta xato",fRestart:"qaytadan",fDel:"so'zni o'chirish",best:"bu sozlamadagi rekord:",intro:"Ingliz tilida ko'rmasdan yozish mashqi. Oltita harf bilan boshlaysiz; har bir ochiq tugma maqsad tezlikka yetganda yangi harf ochiladi.",tgt:"Maqsad tezlik",reset:"Natijalarni tozalash",yes:"Ha, tozalash",cancel:"Bekor qilish",locked:"yopiq",speed:"tezlik",samples:"namuna",conf:"ishonch",unlockAfter:"yopiq — avval {k} ochilishi kerak",focusKey:"asosiy tugma",nextKey:"keyingi harf {k}: har bir ochiq tugma {n} wpm ga yetganda",allOpen:"barcha harflar ochiq",last:"Oxirgi dars",keysOpen:"Ochiq harflar",lessons:"Darslar",newKey:"Yangi harf ochildi:",kNext:"keyingi tugma",kOpen:"ochiq",space:"probel",prog:"Natijalaringiz",progD:"Har bir dars tezligi va maqsadingiz.",empty:"Grafik paydo bo'lishi uchun bitta darsni tugating.",sum:"Oxirgi {n} dars · eng yaxshisi {b} wpm · maqsad {t} wpm",target:"maqsad",lessonTip:"{i}-dars: {w} wpm, {a}%",fNew:"yangi dars",fWrong:"xato tugmada kursor to'g'ri tugmani kutadi",wlang:"so'zlar tili",ulang:"interfeys tili"},
+az:{sub:"yazı sürəti və məşq",tTest:"sürət testi",tLearn:"öyrən",punct:"durğu işarələri",nums:"rəqəmlər",time:"vaxt",words:"sözlər",focus:"Başlamaq üçün bura klikləyin və ya bir düyməyə basın",restart:"Yenidən başla",nextT:"Növbəti test",repeat:"Eyni sözlərlə təkrarla",raw:"xam sürət",errs:"səhvlər",acc:"dəqiqlik",rec:"yeni rekord!",ttype:"test növü",chars:"simvollar",charsTip:"düz / səhv / artıq / buraxılmış",cons:"sabitlik",dur:"müddət",prevBest:"əvvəlki rekord",sec:"san",min:"dəq",errAt:"{s}. saniyə: {n} səhv",fRestart:"yenidən başla",fDel:"sözü sil",best:"bu ayarda rekord:",intro:"İngilis dilində on barmaqla yazı məşqi. Altı hərflə başlayırsınız; açıq hər düymə hədəf sürətə çatanda yeni hərf açılır.",tgt:"Hədəf sürət",reset:"İrəliləyişi sıfırla",yes:"Bəli, sıfırla",cancel:"Ləğv et",locked:"bağlı",speed:"sürət",samples:"nümunə",conf:"inam",unlockAfter:"bağlı — əvvəlcə {k} açılmalıdır",focusKey:"fokus düyməsi",nextKey:"növbəti hərf {k}: açıq hər düymə {n} wpm-ə çatanda",allOpen:"bütün hərflər açıqdır",last:"Son dərs",keysOpen:"Açıq hərflər",lessons:"Dərslər",newKey:"Yeni hərf açıldı:",kNext:"növbəti düymə",kOpen:"açıq",space:"boşluq",prog:"İrəliləyişiniz",progD:"Hər dərsin sürəti və hədəfiniz.",empty:"Qrafikin başlaması üçün bir dərsi bitirin.",sum:"Son {n} dərs · ən yaxşı {b} wpm · hədəf {t} wpm",target:"hədəf",lessonTip:"Dərs {i}: {w} wpm, {a}%",fNew:"yeni dərs",fWrong:"səhv düymədə kursor düzgün düyməni gözləyir",wlang:"sözlərin dili",ulang:"interfeys dili"},
+tk:{sub:"ýazuw tizligi we türgenleşik",tTest:"tizlik synagy",tLearn:"öwren",punct:"dyngy belgileri",nums:"sanlar",time:"wagt",words:"sözler",focus:"Başlamak üçin şu ýere ýa-da islendik düwmä basyň",restart:"Täzeden başla",nextT:"Indiki synag",repeat:"Şol sözler bilen gaýtala",raw:"çig tizlik",errs:"ýalňyşlar",acc:"takyklyk",rec:"täze rekord!",ttype:"synagyň görnüşi",chars:"belgiler",charsTip:"dogry / ýalňyş / artyk / taşlanan",cons:"durnuklylyk",dur:"wagt",prevBest:"öňki rekord",sec:"sek",min:"min",errAt:"{s}-nji sekunt: {n} ýalňyş",fRestart:"täzeden başla",fDel:"sözi poz",best:"bu sazlamadaky rekord:",intro:"Iňlis dilinde on barmak bilen ýazmak türgenleşigi. Alty harp bilen başlaýarsyňyz; açyk her düwme maksat tizligine ýetende täze harp açylýar.",tgt:"Maksat tizligi",reset:"Netijeleri arassala",yes:"Hawa, arassala",cancel:"Ýatyr",locked:"ýapyk",speed:"tizlik",samples:"nusga",conf:"ynam",unlockAfter:"ýapyk — ilki {k} açylmaly",focusKey:"esasy düwme",nextKey:"indiki harp {k}: açyk her düwme {n} wpm-e ýetende",allOpen:"ähli harplar açyk",last:"Soňky sapak",keysOpen:"Açyk harplar",lessons:"Sapaklar",newKey:"Täze harp açyldy:",kNext:"indiki düwme",kOpen:"açyk",space:"boşluk",prog:"Ösüşiňiz",progD:"Her sapagyň tizligi we maksadyňyz.",empty:"Grafik başlar ýaly bir sapagy tamamlaň.",sum:"Soňky {n} sapak · iň gowusy {b} wpm · maksat {t} wpm",target:"maksat",lessonTip:"{i}-nji sapak: {w} wpm, {a}%",fNew:"täze sapak",fWrong:"ýalňyş düwmede kursor dogry düwmäni garaşýar",wlang:"sözleriň dili",ulang:"interfeýs dili"},
+pl:{sub:"szybkość pisania i trening",tTest:"test szybkości",tLearn:"nauka",punct:"interpunkcja",nums:"liczby",time:"czas",words:"słowa",focus:"Kliknij tutaj lub naciśnij klawisz, aby zacząć",restart:"Od nowa",nextT:"Następny test",repeat:"Powtórz z tymi samymi słowami",raw:"surowa",errs:"błędy",acc:"dokładność",rec:"nowy rekord!",ttype:"rodzaj testu",chars:"znaki",charsTip:"poprawne / błędne / nadmiarowe / pominięte",cons:"równość tempa",dur:"czas",prevBest:"poprzedni rekord",sec:"s",min:"min",errAt:"sekunda {s}: błędy {n}",fRestart:"od nowa",fDel:"usuń słowo",best:"rekord w tym ustawieniu:",intro:"Trening pisania bezwzrokowego po angielsku. Zaczynasz od sześciu liter; nowa odblokowuje się, gdy każdy otwarty klawisz osiągnie docelową szybkość.",tgt:"Docelowa szybkość",reset:"Zresetuj postępy",yes:"Tak, zresetuj",cancel:"Anuluj",locked:"zablokowana",speed:"szybkość",samples:"próby",conf:"pewność",unlockAfter:"zablokowana — najpierw musi się otworzyć {k}",focusKey:"ćwiczony klawisz",nextKey:"następna litera {k}: gdy każdy otwarty klawisz osiągnie {n} wpm",allOpen:"wszystkie litery otwarte",last:"Ostatnia lekcja",keysOpen:"Otwarte litery",lessons:"Lekcje",newKey:"Odblokowano literę:",kNext:"następny klawisz",kOpen:"otwarty",space:"spacja",prog:"Twoje postępy",progD:"Szybkość każdej lekcji na tle celu.",empty:"Ukończ lekcję, aby zobaczyć wykres.",sum:"Lekcje: {n} · najlepsza {b} wpm · cel {t} wpm",target:"cel",lessonTip:"Lekcja {i}: {w} wpm, {a}%",fNew:"nowa lekcja",fWrong:"przy błędzie kursor czeka na właściwy klawisz",wlang:"język słów",ulang:"język interfejsu"},
+nl:{sub:"typsnelheid en training",tTest:"snelheidstest",tLearn:"leren",punct:"leestekens",nums:"cijfers",time:"tijd",words:"woorden",focus:"Klik hier of druk op een toets om te beginnen",restart:"Opnieuw",nextT:"Volgende test",repeat:"Herhaal met dezelfde woorden",raw:"ruw",errs:"fouten",acc:"nauwkeurigheid",rec:"nieuw record!",ttype:"testsoort",chars:"tekens",charsTip:"goed / fout / extra / gemist",cons:"constantheid",dur:"tijd",prevBest:"vorig record",sec:"s",min:"min",errAt:"seconde {s}: {n} fouten",fRestart:"opnieuw",fDel:"woord wissen",best:"record bij deze instelling:",intro:"Blind typen oefenen in het Engels. Je begint met zes letters; een nieuwe komt vrij als elke open toets de doelsnelheid haalt.",tgt:"Doelsnelheid",reset:"Voortgang wissen",yes:"Ja, wissen",cancel:"Annuleren",locked:"op slot",speed:"snelheid",samples:"metingen",conf:"zekerheid",unlockAfter:"op slot — eerst moet {k} vrijkomen",focusKey:"focustoets",nextKey:"volgende letter {k}: als elke open toets {n} wpm haalt",allOpen:"alle letters vrij",last:"Laatste les",keysOpen:"Open letters",lessons:"Lessen",newKey:"Nieuwe letter vrij:",kNext:"volgende toets",kOpen:"open",space:"spatie",prog:"Je voortgang",progD:"Snelheid van elke les tegenover je doel.",empty:"Rond een les af om de grafiek te starten.",sum:"Laatste {n} lessen · beste {b} wpm · doel {t} wpm",target:"doel",lessonTip:"Les {i}: {w} wpm, {a}%",fNew:"nieuwe les",fWrong:"bij een foute toets wacht de cursor op de juiste",wlang:"taal van de woorden",ulang:"taal van de interface"}
+};
+let saved=null;try{saved=localStorage.getItem('kt_ui')}catch(e){}
+function detect(){
+  const list=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']);
+  for(const l of list){const c=String(l).toLowerCase().slice(0,2);if(L[c])return c}
+  return 'en';
+}
+const fns=[];
+const I={
+  names:NAMES,
+  lang:L[saved]?saved:detect(),
+  t(k,v){let s=(L[I.lang]&&L[I.lang][k])||L.en[k]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s},
+  on(f){fns.push(f)},
+  set(c){if(!L[c])return;I.lang=c;try{localStorage.setItem('kt_ui',c)}catch(e){}I.apply();fns.forEach(f=>f())},
+  apply(){
+    document.documentElement.lang=I.lang;
+    for(const el of document.querySelectorAll('[data-i]'))el.textContent=I.t(el.dataset.i);
+    for(const el of document.querySelectorAll('[data-it]')){el.title=I.t(el.dataset.it);el.setAttribute('aria-label',I.t(el.dataset.it))}
+    const u=document.getElementById('ulang');if(u){u.value=I.lang;u.setAttribute('aria-label',I.t('ulang'))}
+  }
+};
+window.KT_I18N=I;
+const u=document.getElementById('ulang');
+u.innerHTML=Object.keys(NAMES).map(c=>`<option value="${c}">${NAMES[c]}</option>`).join('');
+u.addEventListener('change',()=>I.set(u.value));
+I.apply();
+}
+
+/* ============ HIZ TESTİ ============ */
+function nice(top){const r=top/5,m=10**Math.floor(Math.log10(r));return [1,2,5,10].find(x=>x*m>=r)*m}
+{
+const W={
+tr:"bir ve bu da de için ile çok daha ama gibi olan kadar sonra şey zaman yıl gün iş insan ev el göz yol su yer adam kadın çocuk dünya hayat bilgi devlet ülke şehir kapı kitap okul ders soru cevap söz dil ses yüz baş ön arka iç dış üst alt büyük küçük yeni eski iyi kötü güzel uzun kısa genç yaşlı sıcak soğuk kolay zor hızlı yavaş açık doğru yanlış önemli farklı aynı başka her hiç bazı tüm bütün şimdi bugün yarın dün sabah akşam gece hafta ay saat dakika gel git yap et ol ver al bak gör bil düşün söyle konuş yaz oku sev iste başla bitir çalış kal dur otur kalk koş yürü bekle anla öğren unut bul ara getir aç kapat sor dinle izle oyna gül yaşa büyü değiş seç kazan para fiyat pazar çarşı yemek ekmek çay kahve süt elma deniz dağ orman ağaç çiçek hava yağmur kar rüzgar güneş yıldız toprak ateş taş renk mavi kırmızı yeşil sarı beyaz siyah anne baba kardeş arkadaş komşu öğretmen doktor müzik resim film oyun spor araba otobüs tren uçak gemi telefon bilgisayar klavye ekran mektup haber gazete sanat tarih bilim düşünce fikir sevgi umut korku mutluluk özgürlük barış kalp akıl ruh neden nasıl nerede hangi kim ne belki asla hemen artık yine bile sadece çünkü eğer veya fakat ancak hatta yani böyle şöyle öyle burada orada içinde göre rağmen beri önce ilk son yarım tam az fazla biraz hep sık köy bahçe pencere masa sandalye yatak oda mutfak çanta kalem defter sayfa satır harf kelime cümle hikaye şarkı",
+en:"the be of and a to in he have it that for they with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line",
+es:"de la que el en y a los se del las un por con no una su para es al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante todos uno les ni contra otros ese eso ante ellos esto antes algunos qué unos yo otro otras otra él tanto esa estos mucho quienes nada muchos cual poco ella estar estas algunas algo nosotros mi mis tú te tu tus ellas casa tiempo vida día mundo año hombre mujer país ciudad agua noche trabajo parte forma caso grande nuevo bueno mejor primero último hacer decir poder ir ver dar saber querer llegar pasar deber poner parecer quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer vivir sentir siempre nunca ahora aquí hoy mañana",
+de:"der die und in den von zu das mit sich des auf für ist im dem nicht ein eine als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch wie einem über einen so zum war haben nur oder aber vor zur bis mehr durch man sein wurde kann gegen vom schon wenn habe seine ihre dann unter wir soll ich jahr zwei diese dieser wieder keine wo sehr alle zeit gut groß neu alt klein lang hoch Haus Welt Leben Tag Mann Frau Kind Stadt Land Wasser Hand Weg Arbeit Schule Freund Nacht Auge Kopf Buch machen sagen gehen sehen kommen geben wissen finden denken nehmen stehen lassen bleiben liegen heißen spielen lernen schreiben lesen sprechen arbeiten leben immer nie jetzt hier dort heute morgen gestern später zusammen",
+fr:"de la le et les des en un du une que est pour qui dans par plus pas au sur ne se ce il sont avec son mais comme on tout nous sa ou bien leur elle ses aussi deux faire très même ils peut être fait ces dont cette entre sans autre après temps vie jour monde homme femme pays ville eau nuit travail main maison enfant ami école grand petit nouveau bon premier dernier long haut vieux jeune dire pouvoir aller voir savoir vouloir venir devoir prendre trouver donner parler aimer passer mettre penser rester partir croire porter rendre tenir sembler suivre comprendre toujours encore jamais déjà ici là maintenant aujourd'hui demain hier",
+pt:"de a o que e do da em um para é com não uma os no se na por mais as dos como mas foi ao ele das tem à seu sua ou ser quando muito há nos já está eu também só pelo pela até isso ela entre era depois sem mesmo aos ter seus quem nas me esse eles estão você tinha foram essa num nem suas meu minha numa pelos elas havia seja qual será nós tenho lhe deles essas esses este dele casa tempo vida dia mundo ano homem mulher país cidade água noite trabalho mão escola amigo grande pequeno novo bom primeiro último fazer dizer poder ir ver dar saber querer chegar passar pensar falar viver sentir sempre nunca agora aqui hoje amanhã",
+it:"di e il la che a in un per è non una con del i da le si al lo come ma più sono anche se della ha nel gli alla delle ci questo io tutto dei mi suo sua ne essere fare dire stato quando molto anni tempo vita giorno mondo uomo donna paese città acqua notte lavoro mano casa amico scuola grande piccolo nuovo buono primo ultimo lungo alto vecchio giovane andare vedere sapere volere venire dovere prendere trovare dare parlare pensare sentire vivere tenere mettere lasciare portare credere capire sempre ancora già qui oggi domani dopo prima bene male niente cosa ogni altro stesso",
+ru:"и в не на я быть он с что а по это она этот к но они мы как из у который то за свой весь год от так о для ты же все тот мочь вы человек такой его сказать только или ещё бы себя один уже до время если сам когда другой вот говорить наш мой знать стать при чтобы дело жизнь кто первый очень два день её новый рука даже во со раз где там под можно ну какой после их работа без самый потом надо хотеть ли слово идти большой должен место иметь ничто дом мир город вода ночь друг школа сила глаз голова книга улица вопрос ответ любовь утро вечер сегодня завтра всегда никогда",
+uz:"va bu bir u men sen biz siz ular bilan uchun ham emas edi bor yo'q kerak juda katta kichik yangi eski yaxshi yomon uzoq yaqin bugun ertaga kecha hozir keyin oldin har hamma narsa kun yil vaqt hayot dunyo odam ayol bola uy shahar qishloq suv non choy ota ona aka uka opa singil do'st maktab kitob til so'z savol javob ish pul yo'l eshik deraza stol qalam qo'l ko'z bosh yurak gul daraxt tog' dengiz osmon quyosh oy yulduz qor yomg'ir shamol ko'k qizil yashil oq qora sariq qilmoq bormoq kelmoq ko'rmoq bilmoq demoq olmoq bermoq yozmoq o'qimoq o'ylamoq gapirmoq yashamoq sevmoq ishlamoq turmoq o'tirmoq yurmoq kutmoq tushunmoq o'rganmoq qanday nima kim qayerda nega qachon",
+az:"və bu bir o mən sən biz siz onlar ilə üçün də deyil idi var yox lazım çox böyük kiçik yeni köhnə yaxşı pis uzaq yaxın sabah dünən indi sonra əvvəl hər hamı şey gün il vaxt həyat dünya insan qadın uşaq ev şəhər kənd su çörək çay ata ana qardaş bacı dost məktəb kitab dil söz sual cavab iş pul yol qapı pəncərə masa qələm əl göz baş ürək gül ağac dağ dəniz göy günəş ay ulduz qar yağış külək mavi qırmızı yaşıl ağ qara sarı etmək getmək gəlmək görmək bilmək demək almaq vermək yazmaq oxumaq düşünmək danışmaq yaşamaq sevmək işləmək durmaq oturmaq gözləmək anlamaq öyrənmək necə nə kim harada niyə",
+tk:"we bu bir ol men sen biz siz olar bilen üçin hem däl bar ýok gerek gaty uly kiçi täze köne gowy erbet uzak ýakyn şu gün ertir düýn häzir soň öň her hemme zat ýyl wagt durmuş dünýä adam aýal çaga öý şäher oba suw çörek çaý ata ene dogan dost mekdep kitap dil söz sorag jogap iş pul ýol gapy penjire stol galam el göz baş ýürek gül agaç dag deňiz asman aý ýyldyz gar ýagyş şemal gök gyzyl ýaşyl ak gara sary etmek gitmek gelmek görmek bilmek diýmek almak bermek ýazmak okamak pikir gürlemek ýaşamak söýmek işlemek durmak oturmak garaşmak düşünmek öwrenmek nähili näme kim nirede haçan ýene diňe ýöne sebäbi eger indi entek hiç köp az bahar tomus güýz gyş irden agşam gije aýdym oýun mugallym okuwçy kompýuter klawiatura",
+pl:"i w nie na się z do to że jest jak co ale o tak po za od jego czy już jej by może tylko są dla przez ten był jeszcze bardzo który gdy ich mnie mi go było być tego też tym jako jestem lub nawet bo kiedy ja ty my wy oni dom świat życie dzień rok czas człowiek kobieta dziecko miasto kraj woda noc praca ręka szkoła przyjaciel duży mały nowy dobry pierwszy ostatni długi wysoki stary młody robić mówić móc iść widzieć dać wiedzieć chcieć przyjść musieć brać znaleźć myśleć żyć czuć pisać czytać słuchać grać pytać zawsze nigdy teraz tutaj tam dziś jutro wczoraj potem przed",
+nl:"de het een en van in is dat op te zijn met voor niet aan er die ook als maar om bij of door naar dan uit nog wel tot wat over hij zij wij jij ik je we ze kan moet zal heeft was werd worden hebben geen meer veel goed groot klein nieuw oud lang hoog jong eerste laatste huis wereld leven dag jaar tijd man vrouw kind stad land water nacht werk hand school vriend maken zeggen gaan zien komen geven weten vinden denken nemen staan laten blijven liggen spelen leren schrijven lezen praten wonen werken altijd nooit nu hier daar vandaag morgen gisteren later eerst samen"
+};
+for(const k in W) W[k]=[...new Set(W[k].split(' '))];
+const I=window.KT_I18N,t=I.t;
+const $=s=>document.getElementById(s);
+const load=k=>{try{return JSON.parse(localStorage.getItem('kt_'+k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem('kt_'+k,JSON.stringify(v))}catch(e){}};
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cfg=Object.assign({mode:'time',time:30,words:25,lang:null,punct:false,num:false},load('cfg')||{});
+const wl=()=>W[cfg.lang]?cfg.lang:(W[I.lang]?I.lang:'en');
+const best=load('best')||{};
+const AM={time:[15,30,60,120],words:[10,25,50,100]};
+const S=' ';
+const box=$('words'),wrap=$('wrap'),car=$('car'),inp=$('inp');
+let words=[],typed=[],els=[],wi=0,started=false,done=false,t0=0,timer=null,sec=0,keys=0,okKeys=0,secRaw=0,secErr=0,hist=[],lastW='',idleT=null,wordDel=false;
+const active=()=>document.body.dataset.mode==='test';
+
+const cap=w=>w.charAt(0).toLocaleUpperCase(wl())+w.slice(1);
+function gen(n){
+  const L=W[wl()],out=[];
+  for(let k=0;k<n;k++){
+    let w;do{w=L[Math.random()*L.length|0]}while(w===lastW);lastW=w;
+    if(cfg.num&&Math.random()<.12)w=String(Math.random()*(Math.random()<.5?100:10000)|0);
+    if(cfg.punct){
+      const prev=out.length?out[out.length-1]:words[words.length-1];
+      if(!prev||/[.?!]$/.test(prev))w=cap(w);
+      const r=Math.random();
+      if(r<.1)w+=',';else if(r<.17)w+='.';else if(r<.2)w+='?';else if(r<.22)w+='!';
+    }
+    out.push(w);
+  }
+  return out;
+}
+function key(){return cfg.mode+'-'+(cfg.mode==='time'?cfg.time:cfg.words)+'-'+wl()+(cfg.punct?'-p':'')+(cfg.num?'-n':'')}
+function showBest(){const b=best[key()];$('best').innerHTML=b?esc(t('best'))+' <span>'+b+' wpm</span>':''}
+function renderCfg(){
+  $('amounts').innerHTML=AM[cfg.mode].map(v=>`<button data-k="${cfg.mode}" data-v="${v}">${v}</button>`).join('');
+  for(const b of $('cfg').querySelectorAll('button')){
+    const k=b.dataset.k,v=b.dataset.v;
+    b.classList.toggle('on',v===undefined?!!cfg[k]:String(cfg[k])===v);
+    b.setAttribute('aria-pressed',b.classList.contains('on'));
+  }
+  const ws=$('wlang');ws.innerHTML=Object.keys(W).map(c=>`<option value="${c}">${I.names[c]}</option>`).join('');ws.value=wl();ws.setAttribute('aria-label',t('wlang'));
+  showBest();
+}
+$('wlang').addEventListener('change',e=>{cfg.lang=e.target.value;save('cfg',cfg);renderCfg();reset()});
+I.on(()=>{renderCfg();if(!cfg.lang&&!started)reset();else if(done)finish(true)});
+$('cfg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const k=b.dataset.k,v=b.dataset.v;
+  cfg[k]=v===undefined?!cfg[k]:(k==='time'||k==='words'?+v:v);
+  save('cfg',cfg);renderCfg();reset();
+});
+function paint(i){
+  const d=els[i];if(!d)return;
+  const t=words[i],y=typed[i]||'';let h='';
+  for(let j=0;j<Math.max(t.length,y.length);j++){
+    if(j<t.length)h+=`<i class="${j<y.length?(y[j]===t[j]?'ok':'bad'):''}">${esc(t[j])}</i>`;
+    else h+=`<i class="bad x">${esc(y[j])}</i>`;
+  }
+  d.innerHTML=h;d.classList.toggle('err',i<wi&&y!==t);
+}
+function append(from){
+  const f=document.createDocumentFragment();
+  for(let i=from;i<words.length;i++){const d=document.createElement('div');d.className='w';els[i]=d;paint(i);f.appendChild(d)}
+  box.appendChild(f);
+}
+function caret(){
+  const d=els[wi];if(!d||!d.isConnected)return;
+  const L=d.children,n=(typed[wi]||'').length,r0=wrap.getBoundingClientRect();
+  if(!L.length||!r0.width)return;
+  const r=n<L.length?L[n].getBoundingClientRect():L[L.length-1].getBoundingClientRect();
+  const x=n<L.length?r.left:r.right,f=L[0].getBoundingClientRect();
+  car.style.height=f.height*1.15+'px';
+  car.style.transform=`translate(${x-r0.left-1}px,${f.top-r0.top-f.height*.075}px)`;
+  car.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>car.classList.add('idle'),600);
+}
+function scroll(){
+  const cur=els[wi],first=box.firstElementChild;if(!cur||!first)return;
+  const step=parseFloat(getComputedStyle(box).fontSize)*2.1,top0=first.offsetTop;
+  if(cur.offsetTop-top0>step*1.5){
+    const rm=[];for(const c of box.children){if(c.offsetTop===top0)rm.push(c);else break}
+    rm.forEach(c=>c.remove());
+  }
+}
+function reset(same){
+  clearInterval(timer);
+  if(!same){words=[];lastW='';words=gen(cfg.mode==='time'?100:cfg.words)}
+  typed=words.map(()=>'');els=[];wi=0;started=false;done=false;sec=0;keys=0;okKeys=0;secRaw=0;secErr=0;hist=[];
+  box.innerHTML='';append(0);
+  $('res').classList.remove('show');$('test').style.display='';
+  $('live').classList.remove('show');live();
+  inp.value=S;focus();requestAnimationFrame(caret);
+}
+function focus(){if(!active())return;try{inp.focus({preventScroll:true})}catch(e){}setTimeout(blur,0)}
+function blur(){wrap.classList.toggle('blur',document.activeElement!==inp)}
+function correctChars(){
+  let cw=0;
+  for(let i=0;i<=wi&&i<words.length;i++){
+    const t=words[i],y=typed[i]||'';
+    if(i<wi){if(y===t)cw+=t.length+1}
+    else if(y&&t.startsWith(y))cw+=y.length;
+  }
+  return cw;
+}
+const wpmAt=s=>s>0?correctChars()/5/(s/60):0;
+function live(){
+  $('count').textContent=cfg.mode==='time'?Math.max(0,cfg.time-sec):wi+'/'+words.length;
+  $('lwpm').textContent=started&&sec>0?Math.round(wpmAt((performance.now()-t0)/1000))+' wpm':'';
+}
+function start(){started=true;t0=performance.now();$('live').classList.add('show');timer=setInterval(tick,1000)}
+function tick(){
+  sec++;
+  hist.push({s:sec,wpm:wpmAt(sec),raw:secRaw*12,err:secErr});secRaw=0;secErr=0;
+  live();
+  if(cfg.mode==='time'&&sec>=cfg.time)finish();
+}
+function type(ch){
+  if(done)return;if(!started)start();
+  const t=words[wi],y=typed[wi];if(y.length>=t.length+12)return;
+  const ok=y.length<t.length&&t[y.length]===ch;
+  keys++;secRaw++;if(ok)okKeys++;else secErr++;
+  typed[wi]=y+ch;paint(wi);caret();
+  if(cfg.mode==='words'&&wi===words.length-1&&typed[wi]===t)finish();
+}
+function space(){
+  if(done||!typed[wi])return;
+  keys++;secRaw++;if(typed[wi]===words[wi])okKeys++;else secErr++;
+  wi++;paint(wi-1);
+  if(cfg.mode==='words'&&wi>=words.length){finish();return}
+  if(cfg.mode==='time'&&words.length-wi<40){const n=words.length;words.push(...gen(60));typed.push(...Array(60).fill(''));append(n)}
+  scroll();caret();live();
+}
+function back(word){
+  if(done)return;
+  if(!typed[wi]){
+    const p=els[wi-1];
+    if(wi>0&&p&&p.isConnected&&typed[wi-1]!==words[wi-1]){wi--;if(word)typed[wi]='';paint(wi);paint(wi+1)}
+  }else if(word){
+    const y=typed[wi],m=y.match(/^(.*?)([^\s.,?!]+[.,?!]*|[.,?!]+)$/);typed[wi]=m?m[1]:'';paint(wi);
+  }else{typed[wi]=typed[wi].slice(0,-1);paint(wi)}
+  caret();
+}
+inp.addEventListener('keydown',e=>{if(e.key==='Backspace')wordDel=e.ctrlKey||e.altKey||e.metaKey});
+inp.addEventListener('input',e=>{
+  const v=inp.value,it=e.inputType||'';
+  if(it.startsWith('delete')||v.length<S.length)back(it==='deleteWordBackward'||wordDel);
+  else if(it!=='insertReplacementText'){
+    const txt=v.startsWith(S)?v.slice(S.length):(e.data||'');
+    for(let ch of txt){if(ch===' '||ch==='\n'||ch===' ')space();else{if(/[ʻʼ’‘`]/.test(ch))ch="'";type(ch)}}
+  }
+  wordDel=false;inp.value=S;try{inp.setSelectionRange(S.length,S.length)}catch(_){}
+});
+inp.addEventListener('blur',blur);inp.addEventListener('focus',blur);
+wrap.addEventListener('mousedown',e=>{e.preventDefault();focus()});
+wrap.addEventListener('touchend',()=>focus());
+document.addEventListener('keydown',e=>{
+  if(!active())return;
+  if(e.key==='Tab'||e.key==='Escape'){e.preventDefault();reset();return}
+  if(e.key==='Enter'&&done){e.preventDefault();reset();return}
+  if(document.activeElement!==inp&&!done&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('button,a'))focus();
+});
+$('restart').onclick=()=>reset();$('next').onclick=()=>reset();$('repeat').onclick=()=>reset(true);
+
+let fin=null;
+function finish(again){
+  if(again){if(fin)renderRes(fin);return}
+  if(done)return;done=true;clearInterval(timer);
+  const el=(performance.now()-t0)/1000;
+  if(cfg.mode==='words'&&el-sec>.25&&secRaw)hist.push({s:+el.toFixed(1),wpm:wpmAt(el),raw:secRaw/(el-sec)*12,err:secErr});
+  const secs=cfg.mode==='time'?cfg.time:el;
+  let c=0,inc=0,ex=0,mi=0;
+  for(let i=0;i<=Math.min(wi,words.length-1);i++){
+    const t=words[i],y=typed[i]||'';
+    for(let j=0;j<Math.max(t.length,y.length);j++){
+      if(j>=t.length)ex++;else if(j>=y.length){if(i<wi)mi++}else if(y[j]===t[j])c++;else inc++;
+    }
+  }
+  const wpm=Math.round(wpmAt(secs)),raw=Math.round(keys/5/(secs/60)),acc=keys?Math.round(okKeys/keys*100):0;
+  const rs=hist.map(h=>h.raw),mean=rs.reduce((a,b)=>a+b,0)/(rs.length||1);
+  const sd=Math.sqrt(rs.reduce((a,b)=>a+(b-mean)**2,0)/(rs.length||1));
+  const cons=mean?Math.max(0,Math.round(100*(1-sd/mean))):0;
+  const k=key(),prev=best[k]||0,isRec=wpm>prev&&acc>=50&&keys>5;
+  if(isRec){best[k]=wpm;save('best',best)}
+  fin={wpm,acc,isRec,raw,c,inc,ex,mi,cons,secs,prev,lang:wl()};
+  renderRes(fin);
+  $('test').style.display='none';$('res').classList.add('show');showBest();
+  draw();inp.blur();
+}
+function renderRes(f){
+  $('bigs').innerHTML=`<div><div class="lab">wpm</div><div class="val">${f.wpm}</div>${f.isRec?`<span class="rec">${esc(t('rec'))}</span>`:''}</div><div><div class="lab">${esc(t('acc'))}</div><div class="val">${f.acc}%</div></div>`;
+  const tt=esc((cfg.mode==='time'?t('time')+' '+cfg.time:t('words')+' '+cfg.words))+'<br>'+esc(I.names[f.lang]+(cfg.punct?' · '+t('punct'):'')+(cfg.num?' · '+t('nums'):''));
+  $('stats').innerHTML=[
+    [t('ttype'),`<span class="sm">${tt}</span>`],
+    [t('raw'),f.raw],
+    [t('chars'),`${f.c}/${f.inc}/${f.ex}/${f.mi}`,t('charsTip')],
+    [t('cons'),f.cons+'%'],
+    [t('dur'),Math.round(f.secs)+' '+esc(t('sec'))],
+    [t('prevBest'),f.prev?f.prev+' wpm':'—']
+  ].map(([l,v,tip])=>`<div${tip?` title="${esc(tip)}"`:''}><div class="lab">${esc(l)}</div><div class="val">${v}</div></div>`).join('');
+  draw();
+}
+const svg=$('chart');
+function draw(){
+  if(!$('res').classList.contains('show'))return;
+  const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd||!H)return;
+  const d=hist.length?hist:[{s:1,wpm:0,raw:0,err:0}];
+  const nar=Wd<520,pl=36,pr=8,pt=10,pb=24;
+  const top=Math.max(10,...d.map(h=>Math.max(h.wpm,h.raw)));
+  const step=nice(top),ymax=Math.ceil(top/step)*step;
+  const x0=d.length>1?d[0].s:0,xmax=d[d.length-1].s;
+  const X=s=>pl+(xmax<=x0?.5:(s-x0)/(xmax-x0))*(Wd-pl-pr),Y=v=>pt+(1-v/ymax)*(H-pt-pb);
+  let g='';
+  for(let v=0;v<=ymax;v+=step*(nar&&ymax/step>4?2:1))g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--alt)" stroke-width="1.5"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const xs=Math.max(1,Math.ceil(d.length/(nar?5:12)));
+  d.forEach((h,i)=>{if(i%xs===0||i===d.length-1)g+=`<text x="${X(h.s)}" y="${H-6}" text-anchor="middle">${Math.round(h.s)}</text>`});
+  const path=k=>d.map((h,i)=>(i?'L':'M')+X(h.s).toFixed(1)+' '+Y(h[k]).toFixed(1)).join('');
+  g+=`<path d="${path('raw')}" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linejoin="round"/>`;
+  g+=`<path d="${path('wpm')}" fill="none" stroke="var(--main)" stroke-width="3" stroke-linejoin="round"/>`;
+  d.forEach(h=>{if(h.err)g+=`<circle cx="${X(h.s)}" cy="${Y(h.raw)}" r="${Math.min(7,3+h.err)}" fill="var(--err)"><title>${esc(t('errAt',{s:Math.round(h.s),n:h.err}))}</title></circle>`});
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>{draw();caret()});ro.observe($('fig'));ro.observe(wrap);
+if(document.fonts)document.fonts.ready.then(caret);
+renderCfg();reset();
+window.KT_test={show(){focus();requestAnimationFrame(()=>{caret();draw()})}};
+}
+
+/* ============ ÖĞREN ============ */
+{
+const ORDER='enitrlsauodychgmpbkvwfzxqj'.split('');
+const WORDS="the be to of and in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are been has had did said made find here thing many tell very through long where much should still own life last never under might while those again world school point line home turn start show hand part place case week number group problem fact old great little right big high different small large next early young important few public same able bad end order letter rain tree green street train later listen enter retire title intent entire linen tent tint lent inert tire liter rent tile tin net ten nine lie tie its sit site sir set sat seat east tea tear rate late alter rule true run rust trust sun until unit rest test text least list lost salt soil oil toil tool told lot loss less lesson lead load road read dear idea added sound round noun around cold hold doll yell yes dry deny lady tidy city icy nice once dance cheese church each child chair thing night light sight eight height gather hang song among going morning man men name game same common mean moon cup pick put pull help hope paper open bag bit book black break bring kind keep kept knock vast voice every live love leave move wave wind went wife fun fine fire from off half fox box mix zero size quiz quite quick quiet queen job joy major jump enjoy object inside resist tennis nest stern sister insert tinsel lint silent relies tiles lines rinse rise rose nose note tone stone store snore lore role sole sale tale tail rail nail snail trail strain stain ratio auto tour sour route outer outline drain diet edit tired tried dust study sunday soda yard dairy candy cloudy holy hurry carry rich such much touch catch hatch pitch match magic image gym mind made plan clamp camp lamp plum bump club curb public pocket rocket market basket kit bike hike vote vivid wolf flow flower view fix exit taxi zone lazy dozen fizz quilt quit liquid jam jet joke judge";
+const DICT=[...new Set(WORDS.split(' '))];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store=v=>{try{localStorage.setItem('kt_learn',JSON.stringify(v))}catch(e){}};
+const fresh=()=>({target:35,open:6,keys:Object.fromEntries(ORDER.map(k=>[k,{ema:0,n:0,hit:0,miss:0}])),lessons:[]});
+let st;try{st=JSON.parse(localStorage.getItem('kt_learn'))}catch(e){}
+if(!st||!st.keys)st=fresh();
+for(const k of ORDER)st.keys[k]=st.keys[k]||{ema:0,n:0,hit:0,miss:0};
+const active=()=>document.body.dataset.mode==='ogren';
+const I=window.KT_I18N,t=I.t;
+
+const T={};
+for(const w of DICT){const s='^^'+w+'$';for(let i=2;i<s.length;i++){const k=s.slice(i-2,i),c=s[i];(T[k]||(T[k]={}))[c]=(T[k][c]||0)+1}}
+function pick(o){let t=0;for(const k in o)t+=o[k];let r=Math.random()*t;for(const k in o){r-=o[k];if(r<=0)return k}return Object.keys(o)[0]}
+function pseudo(al,f){
+  for(let t=0;t<90;t++){
+    let s='^^',w='';
+    while(w.length<8){
+      const o=T[s.slice(-2)];if(!o)break;
+      const g={};for(const c in o)if(c==='$'?w.length>=3:al.has(c))g[c]=o[c];
+      if(!Object.keys(g).length)break;
+      const c=pick(g);if(c==='$')break;w+=c;s+=c;
+    }
+    if(w.length>=3&&(!f||w.includes(f)||t>70))return w;
+  }
+  const a=[...al];let w=f||'';while(w.length<4)w+=a[Math.random()*a.length|0];return w;
+}
+const open=()=>ORDER.slice(0,st.open);
+const kwpm=k=>st.keys[k].ema?12000/st.keys[k].ema:0;
+function conf(k){const s=st.keys[k];if(!s.n)return 0;return Math.min(s.n>=10?1.5:.99,kwpm(k)/st.target)}
+function focusKey(){let f=null,m=1;for(const k of open()){const c=conf(k);if(c<m){m=c;f=k}}return f}
+function makeLine(){
+  const al=new Set(open()),f=focusKey();
+  const real=DICT.filter(w=>[...w].every(c=>al.has(c)));
+  const wf=f?real.filter(w=>w.includes(f)):real;
+  const out=[];let len=0,prev='',g=0;
+  while(len<48&&g++<200){
+    const r=Math.random();let w;
+    if(wf.length>=4&&r<.5)w=wf[Math.random()*wf.length|0];
+    else if(real.length>=12&&r<.7)w=real[Math.random()*real.length|0];
+    else w=pseudo(al,Math.random()<.75?f:null);
+    if(w===prev)continue;prev=w;out.push(w);len+=w.length+1;
+  }
+  return out.join(' ');
+}
+let line=makeLine(),next=makeLine(),pos=0,errAt=new Set(),bad=false,t0=0,last=0,sel=null;
+
+const hue=c=>`hsl(${Math.round(Math.min(1,c)*140)} 58% ${c>=1?36:44}%)`;
+function drawTiles(){
+  const f=focusKey(),s=sel||f||open()[open().length-1];
+  $('Ltiles').innerHTML=ORDER.map((k,i)=>{
+    const o=i<st.open,c=conf(k);
+    return `<button class="tile${o?' open':''}${k===f?' focus':''}${k===s?' sel':''}" data-k="${k}" style="${o?'background:'+hue(c):''}" title="${o?k.toUpperCase()+': '+Math.round(kwpm(k))+' wpm':esc(t('locked'))}">${k}${o?`<span class="bar"><i style="width:${Math.round(Math.min(1,c)*100)}%"></i></span>`:''}</button>`;
+  }).join('');
+  const K=st.keys[s],acc=K.hit+K.miss?Math.round(K.hit/(K.hit+K.miss)*100):null,isOpen=ORDER.indexOf(s)<st.open;
+  const nk=ORDER[st.open];
+  $('Ldetail').innerHTML=`<span class="k">${s}</span>`+
+    (isOpen?`<span>${esc(t('speed'))} <b>${K.n?Math.round(kwpm(s))+' wpm':'—'}</b></span><span>${esc(t('acc'))} <b>${acc===null?'—':acc+'%'}</b></span><span>${esc(t('samples'))} <b>${K.n}</b></span><span>${esc(t('conf'))} <b>${Math.round(Math.min(1,conf(s))*100)}%</b></span>`:`<span>${esc(t('unlockAfter',{k:ORDER.slice(st.open,ORDER.indexOf(s)).map(x=>x.toUpperCase()).join(', ')}))}</span>`)+
+    `<span class="r">${f?`${esc(t('focusKey'))} <b>${f.toUpperCase()}</b> · `:''}${nk?esc(t('nextKey',{k:nk.toUpperCase(),n:st.target})):esc(t('allOpen'))}</span>`;
+}
+$('Ltiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b){sel=b.dataset.k===sel?null:b.dataset.k;drawTiles();focus()}});
+
+const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
+$('Lkb').innerHTML=ROWS.map((r,i)=>`<div class="kr r${i+1}">${[...r].map(k=>`<span class="kk${k==='f'||k==='j'?' bump':''}" data-k="${k}">${k}</span>`).join('')}</div>`).join('')+'<div class="kr"><span class="kk space open" data-k=" " data-i="space"></span></div>';
+function drawKb(){
+  $('Lkb').querySelector('.space').textContent=t('space');
+  const o=new Set(open()),f=focusKey(),n=line[pos];
+  for(const el of $('Lkb').querySelectorAll('.kk')){const k=el.dataset.k;if(k!==' ')el.classList.toggle('open',o.has(k));el.classList.toggle('foc',k===f);el.classList.toggle('nx',k===n)}
+}
+function drawLine(){
+  $('Lline').innerHTML=[...line].map((c,i)=>{
+    let cl=i<pos?(errAt.has(i)?'d e':'d'):i===pos?(bad?'cur bad':'cur'):'';
+    if(c===' ')cl+=' sp';
+    return `<span class="${cl}">${c===' '?'␣':esc(c)}</span>`;
+  }).join('');
+  $('Lnext').textContent=next;
+}
+function drawStats(){
+  const L=st.lessons,l=L[L.length-1],prev=L.slice(-11,-1);
+  const avg=prev.length?prev.reduce((a,b)=>a+b.wpm,0)/prev.length:null;
+  const d=l&&avg!==null?Math.round(l.wpm-avg):null;
+  const tot=L.reduce((a,b)=>a+(b.sec||0),0);
+  $('Lstats').innerHTML=[
+    [t('last'),l?`${l.wpm}<small>wpm</small>${d!==null?`<small class="${d>=0?'up':'dn'}">${d>=0?'+':''}${d}</small>`:''}`:'—'],
+    [t('acc'),l?l.acc+'%':'—'],
+    [t('keysOpen'),`${st.open}<small>/ 26</small>`],
+    [t('lessons'),`${L.length}<small>${tot>=60?Math.round(tot/60)+' '+esc(t('min')):Math.round(tot)+' '+esc(t('sec'))}</small>`]
+  ].map(([a,b])=>`<div><div class="ll">${esc(a)}</div><div class="lv">${b}</div></div>`).join('');
+}
+function drawTgt(){$('Ltgt').innerHTML=[25,35,45,60].map(v=>`<button class="${v===st.target?'on':''}" data-v="${v}">${v} wpm</button>`).join('')}
+$('Ltgt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.target=+b.dataset.v;store(st);drawTgt();drawAll();focus()});
+const RB=()=>`<button class="ghost" id="LrstBtn">${esc(t('reset'))}</button>`;
+$('Lrst').addEventListener('click',e=>{
+  const id=e.target.id;
+  if(id==='LrstBtn')$('Lrst').innerHTML=`<button class="ghost warn" id="LrstYes">${esc(t('yes'))}</button> <button class="ghost" id="LrstNo">${esc(t('cancel'))}</button>`;
+  else if(id==='LrstYes'){const t=st.target;st=fresh();st.target=t;store(st);sel=null;newLesson(true);$('Lrst').innerHTML=RB();focus()}
+  else if(id==='LrstNo'){$('Lrst').innerHTML=RB();focus()}
+});
+function toast(h){const t=$('Ltoast');t.innerHTML=h;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3200)}
+function drawAll(){drawTiles();drawKb();drawLine();drawStats();draw()}
+function newLesson(fresh){line=fresh?makeLine():next;next=makeLine();pos=0;errAt=new Set();bad=false;t0=0;drawAll()}
+
+function type(ch){
+  const now=performance.now(),exp=line[pos];
+  if(!t0){t0=now;last=now}
+  if(ch===exp){
+    if(exp!==' '){
+      const K=st.keys[exp],dt=now-last;
+      if(!errAt.has(pos)){K.hit++;if(pos>0&&dt>40&&dt<2500){K.ema=K.ema?K.ema*.85+dt*.15:dt;K.n++}}
+    }
+    pos++;last=now;bad=false;
+    if(pos>=line.length)return endLesson(now);
+  }else{
+    if(!errAt.has(pos)&&exp!==' ')st.keys[exp].miss++;
+    errAt.add(pos);bad=true;
+  }
+  drawLine();drawKb();
+}
+function endLesson(now){
+  const sec=Math.max(.5,(now-t0)/1000);
+  const wpm=Math.round(line.length/5/(sec/60)),acc=Math.round((line.length-errAt.size)/line.length*100);
+  st.lessons.push({wpm,acc,sec:Math.round(sec),t:Date.now()});
+  if(st.lessons.length>500)st.lessons.splice(0,st.lessons.length-500);
+  if(st.open<26&&open().every(k=>conf(k)>=1)){st.open++;sel=null;toast(`${esc(t('newKey'))} <b>${ORDER[st.open-1].toUpperCase()}</b>`);next=makeLine()}
+  store(st);newLesson();
+}
+
+const inp=$('Linp'),tw=$('Ltw'),S=' ';
+inp.addEventListener('input',e=>{
+  const v=inp.value,it=e.inputType||'';
+  if(!it.startsWith('delete')&&it!=='insertReplacementText'){
+    const txt=v.startsWith(S)?v.slice(S.length):(e.data||'');
+    for(const ch of txt.toLowerCase())type(ch===' '||ch==='\n'?' ':ch);
+  }
+  inp.value=S;try{inp.setSelectionRange(1,1)}catch(_){}
+});
+function blur(){tw.classList.toggle('blur',document.activeElement!==inp)}
+function focus(){if(!active())return;try{inp.focus({preventScroll:true})}catch(e){}setTimeout(blur,0)}
+inp.addEventListener('blur',blur);inp.addEventListener('focus',blur);
+tw.addEventListener('mousedown',e=>{e.preventDefault();focus()});
+tw.addEventListener('touchend',()=>focus());
+document.addEventListener('keydown',e=>{
+  if(!active())return;
+  if(e.key==='Escape'){e.preventDefault();newLesson(true);focus();return}
+  if(document.activeElement!==inp&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('button,a'))focus();
+});
+
+const svg=$('Lchart');
+function draw(){
+  const L=st.lessons.slice(-80),Wd=svg.clientWidth,H=svg.clientHeight;
+  $('Lempty').style.display=L.length?'none':'grid';
+  if(!L.length){svg.innerHTML='';$('Lpsum').textContent=t('progD');return}
+  const best=Math.max(...st.lessons.map(l=>l.wpm));
+  $('Lpsum').textContent=t('sum',{n:L.length,b:best,t:st.target});
+  if(!Wd||!H)return;
+  const nar=Wd<520,pl=34,pr=10,pt=12,pb=22;
+  const top=Math.max(st.target*1.2,...L.map(l=>l.wpm)),step=nice(top),ym=Math.ceil(top/step)*step;
+  const X=i=>pl+(L.length<2?.5:i/(L.length-1))*(Wd-pl-pr),Y=v=>pt+(1-v/ym)*(H-pt-pb);
+  let g='';
+  for(let v=0;v<=ym;v+=step*(nar&&ym/step>4?2:1))g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-7}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(st.target)}" y2="${Y(st.target)}" stroke="var(--ink)" stroke-dasharray="5 5" opacity=".5"/><text x="${Wd-pr}" y="${Y(st.target)-6}" text-anchor="end">${esc(t('target'))}</text>`;
+  const n0=st.lessons.length-L.length,xs=Math.max(1,Math.ceil(L.length/(nar?5:10)));
+  L.forEach((l,i)=>{if(i%xs===0||i===L.length-1)g+=`<text x="${X(i)}" y="${H-5}" text-anchor="middle">${n0+i+1}</text>`});
+  const sm=L.map((l,i)=>{const a=L.slice(Math.max(0,i-4),i+1);return a.reduce((s,b)=>s+b.wpm,0)/a.length});
+  L.forEach((l,i)=>g+=`<circle cx="${X(i)}" cy="${Y(l.wpm)}" r="3" fill="var(--sub)" opacity=".55"><title>${esc(t('lessonTip',{i:n0+i+1,w:l.wpm,a:l.acc}))}</title></circle>`);
+  if(L.length>1)g+=`<path d="${sm.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--main)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($('Lfig'));
+drawTgt();drawAll();
+I.on(()=>{if($('Lrst').querySelector('#LrstBtn'))$('Lrst').innerHTML=RB();drawAll()});
+window.KT_learn={show(){drawAll();focus()}};
+}
+
+/* ============ MOD ============ */
+{
+function setMode(){
+  const m=location.hash==='#ogren'?'ogren':'test';
+  document.body.dataset.mode=m;
+  for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.m===m);
+  (m==='test'?window.KT_test:window.KT_learn).show();
+}
+window.addEventListener('hashchange',setMode);
+setMode();
+}
+</script>
+</body>
+</html>
